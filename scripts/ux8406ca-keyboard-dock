@@ -5,7 +5,10 @@ set -u
 readonly keyboard_vendor="0b05"
 readonly keyboard_product="1bf2"
 readonly lower_display="eDP-2"
-readonly lower_mode="2880x1800@120,0x900,2"
+# Omarchy loads every file here after hypr/monitors.lua (and before the
+# monitor panel's saved choices), on start and on every reload.
+readonly toggle_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr"
+readonly toggle_file="$toggle_dir/ux8406ca-keyboard-dock.lua"
 readonly runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
 readonly lock_file="$runtime_dir/ux8406ca-keyboard-dock.lock"
 readonly pid_file="$runtime_dir/ux8406ca-keyboard-dock.pid"
@@ -27,8 +30,24 @@ keyboard_is_docked() {
   return 1
 }
 
+lower_display_active() {
+  hyprctl monitors -j 2>/dev/null |
+    jq -e --arg name "$lower_display" 'any(.[]; .name == $name)' >/dev/null
+}
+
+reload_hyprland() {
+  if command -v omarchy-restart-hyprctl >/dev/null 2>&1; then
+    omarchy-restart-hyprctl
+  else
+    hyprctl reload >/dev/null
+  fi
+}
+
+# Docked: a config fragment disables the lower display, so a later reload
+# keeps it off. Detached: the fragment is removed and the reload restores
+# the display exactly as hypr/monitors.lua and the monitor panel define it.
 apply_state() {
-  local wanted
+  local wanted temp
 
   if keyboard_is_docked; then
     wanted="docked"
@@ -39,11 +58,26 @@ apply_state() {
   [[ "${current_state:-unknown}" == "$wanted" ]] && return 0
 
   if [[ "$wanted" == "docked" ]]; then
-    log "keyboard docked; disabling $lower_display"
-    hyprctl eval "hl.monitor({ output = \"$lower_display\", disabled = true })" >/dev/null || return 1
+    if [[ -f "$toggle_file" ]] && ! lower_display_active; then
+      log "keyboard docked; $lower_display already disabled"
+    else
+      log "keyboard docked; disabling $lower_display"
+      mkdir -p "$toggle_dir" || return 1
+      temp="$(mktemp "$toggle_dir/.ux8406ca-keyboard-dock.XXXXXX")" || return 1
+      printf '%s\n' \
+        '-- Written by ux8406ca-keyboard-dock while the keyboard covers the lower panel.' \
+        "hl.monitor({ output = \"$lower_display\", disabled = true })" >"$temp" &&
+        mv -f -- "$temp" "$toggle_file" || { rm -f -- "$temp"; return 1; }
+      reload_hyprland || return 1
+    fi
   else
-    log "keyboard detached; enabling $lower_display at $lower_mode"
-    hyprctl eval "hl.monitor({ output = \"$lower_display\", disabled = false, mode = \"2880x1800@120\", position = \"0x900\", scale = 2 })" >/dev/null || return 1
+    if [[ ! -e "$toggle_file" ]] && lower_display_active; then
+      log "keyboard detached; $lower_display already enabled"
+    else
+      log "keyboard detached; enabling $lower_display from the Hyprland config"
+      rm -f -- "$toggle_file" || return 1
+      reload_hyprland || return 1
+    fi
   fi
 
   current_state="$wanted"

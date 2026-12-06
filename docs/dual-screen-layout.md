@@ -87,5 +87,6 @@ physical monitor in `~/.local/state/omarchy/monitors/settings` and applied
   tells them apart by connector order, so a saved choice can move to the other
   panel if `eDP-1` is missing when the config loads. This is one more reason
   to leave the internal panels to `monitors.lua`.
-- The keyboard-dock listener re-enables `eDP-2` with the same fixed mode,
-  position and scale, independent of the panel.
+- The keyboard-dock listener no longer carries its own geometry: when the
+  keyboard is removed, `eDP-2` returns with whatever this file and the panel
+  define. See [keyboard dock](keyboard-dock.md#design).

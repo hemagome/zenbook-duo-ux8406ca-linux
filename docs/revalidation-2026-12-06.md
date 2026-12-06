@@ -32,7 +32,7 @@ linux-firmware. SOF, UCM and BIOS are unchanged.
 | Independent panel brightness | Omarchy 4.6 `omarchy-hw-display` still ignores the monitor and prefers `intel_backlight`; no `/usr/share/omarchy-platform/displays.conf` for this model | **Keep brightness wrapper** |
 | `asus_screenpad` backlight | Present under `asus-nb-wmi` (max 255, value 2) alongside `intel_backlight` and `card1-eDP-2-backlight` (both 40/400) | **Still ignore it** (unchanged from [hardware notes](hardware.md)); it is not referenced by Omarchy and was not written to |
 | Vertical panel layout | Rules active: 2880×1800 @120, scale 2, `0x0` / `0x900`; `hyprctl configerrors` empty. Omarchy 4.6 **migrated** `monitors.lua` to its new template (backup `monitors.lua.bak.1796453763`) and added a monitor panel that saves to `~/.local/state/omarchy/monitors/settings` (no saved settings yet) | **Keep layout rules.** Repository config reduced to a marked block appended by the installer (see below) |
-| Lower-panel shutdown with keyboard | Dock listener running; Omarchy 4.6 adds no UX8406CA/`1bf2` handling | **Keep dock listener.** Dock transition not repeated |
+| Lower-panel shutdown with keyboard | Dock listener running; Omarchy 4.6 adds no UX8406CA/`1bf2` handling | **Keep dock listener.** Redesigned the same day to use an Omarchy config fragment; dock, reload-while-docked and undock passed physically ([details](keyboard-dock.md#physical-validation--2026-12-06)) |
 | Fn mode / Fn Lock / F4 / F5–F6 / F9 / F11 | Installed `hid_asus` (7.3.6) has no `1bf2`/`1bf3` alias; Torvalds `master` (`7.4-rc5`) `hid-ids.h` has no Duo keyboard ID; no keyboard-backlight LED class device; keyboard bound to `hid-generic` at boot | **Keep HID helper and desktop actions** |
 | Intermittent internal-speaker failure | Current boot: both amplifiers bound (`VSPK 1/0`), **no `PUP_DONE` timeout** so far, but the previous boot `b6efb658` on the same `7.3.6` kernel failed on both amplifiers | **Not fixed on 7.3.6.** A codec-init timing signature now separates failing from clean boots (7/7 vs 13/13); see root-cause section |
 | Touch / stylus | Both ELAN touch + stylus pairs enumerate (`ELAN9008`, `ELAN9009`) | **Coordinate mapping still untested** |
@@ -82,7 +82,7 @@ October). `ux8406ca-keyboard-dock`, `ux8406ca-fn-mode` and
 
 ## Remaining acceptance work
 
-- Repeat keyboard USB/Bluetooth, Fn Lock, F4–F11 and dock transitions on 7.3.
+- Repeat keyboard USB/Bluetooth, Fn Lock and F4–F11 on 7.3.
 - Inspect the initramfs before any VMD-on test.
 - Validate touch coordinates.
 - Audio: see [root-cause analysis](intermittent-speaker-audio.md#root-cause-investigation--2026-12-06).

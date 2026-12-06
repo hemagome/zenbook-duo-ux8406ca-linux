@@ -263,6 +263,12 @@ fi
 
 if (( keyboard_dock )); then
   stop_keyboard_dock
+  dock_toggle="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr/ux8406ca-keyboard-dock.lua"
+  if [[ -e "$dock_toggle" ]]; then
+    printf 'Remove lower-display toggle and reload Hyprland: %s\n' "$dock_toggle"
+    rm -f -- "$dock_toggle"
+    hyprctl reload >/dev/null 2>&1 || true
+  fi
   remove_keyboard_dock_autostart
   restore_managed_file "$HOME/.local/bin/ux8406ca-keyboard-dock" ux8406ca-keyboard-dock
 fi

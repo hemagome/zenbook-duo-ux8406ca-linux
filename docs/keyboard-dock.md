@@ -4,14 +4,15 @@
 
 ```text
 Tested on: ASUS Zenbook Duo UX8406CA
-Kernel: 7.2.3-arch1-3
-Omarchy: 4.0.3-1
-Hyprland: 0.56.2-2
+Kernel: 7.3.6-11-omarchy (first tested on 7.2.3-arch1-3)
+Omarchy: 4.6.0-1 (first tested on 4.0.3-1)
+Hyprland: 0.57.2-12 (first tested on 0.56.2-2)
 Applicability: Hyprland policy; USB dock detection is Linux universal.
 
 Problem: eDP-2 remains enabled and lit when the keyboard covers it.
 Cause: The kernel exposes the dock transition but does not apply display policy.
-Workaround: Follow the pogo-pin USB device and update the Hyprland monitor rule.
+Workaround: Follow the pogo-pin USB device and toggle a config fragment that
+disables eDP-2, then reload Hyprland.
 How to revert: Run ./uninstall.sh --keyboard-dock.
 Upstream status: The updated kernel's UX8406CA WMI quirk does not implement
 secondary-display policy; it remains unresolved upstream. The workaround was
@@ -45,18 +46,53 @@ the tested UX8406CA uses `0b05:1bf2`. Do not copy the older value blindly.
 initial sysfs check, then sleeps inside `udevadm monitor` until a physical USB
 device is added or removed. It does not poll.
 
-After a 400 ms enumeration debounce it rescans the USB devices and applies one
-of these dynamic Hyprland rules:
+After a 400 ms enumeration debounce it rescans the USB devices and applies the
+physical state through a configuration fragment that Omarchy loads after
+`hypr/monitors.lua`, on start and on every reload:
 
 ```text
-docked   -> eDP-2,disable
-detached -> eDP-2,2880x1800@120,0x900,2
+docked   -> write ~/.local/state/omarchy/toggles/hypr/ux8406ca-keyboard-dock.lua
+            (hl.monitor({ output = "eDP-2", disabled = true })), reload Hyprland
+detached -> delete that file, reload Hyprland
 ```
 
-The script keeps an internal state to ignore duplicate events and uses a
-runtime lock to prevent multiple instances. Omarchy starts it as part of the
-Hyprland session, so it inherits the compositor environment and exits with the
-session. It requires no root privileges, udev rules or system service.
+This is the same mechanism Omarchy uses to switch the laptop display off. It
+has two consequences:
+
+- **One source for the lower panel's geometry.** On detach, `eDP-2` returns
+  with whatever `hypr/monitors.lua` and the Omarchy monitor panel define
+  (`2880x1800@120`, `0x900`, scale 2 with the [layout block](dual-screen-layout.md)).
+  The listener no longer carries its own copy of those values.
+- **A manual `hyprctl reload` keeps the lower panel off while docked.** The
+  earlier runtime-only rule was lost on reload.
+
+When the state already matches (for example, at session start with the
+keyboard detached) no reload is performed. The script keeps an internal state
+to ignore duplicate events and uses a runtime lock to prevent multiple
+instances. Omarchy starts it as part of the Hyprland session, so it inherits
+the compositor environment and exits with the session. It requires no root
+privileges, udev rules or system service.
+
+If the listener is stopped while docked, the fragment stays and `eDP-2` stays
+off after reloads and new sessions until the listener runs again or the file
+is deleted. `./uninstall.sh --keyboard-dock` deletes it and reloads.
+
+## Physical validation — 2026-12-06
+
+With the toggle-file design installed, monitor state sampled every 0.5 s:
+
+| Time | Event | Result |
+|---|---|---|
+| 15:04:57 | Keyboard placed on the lower panel | dock state `docked` |
+| 15:04:58 | Listener wrote the fragment and reloaded | `eDP-2` disabled; `eDP-1` unchanged at `0x0`, scale 2, 120 Hz |
+| 15:04:58–15:05:14 | User ran `hyprctl reload` while docked | No change recorded: `eDP-2` stayed off |
+| 15:05:14 | Keyboard removed | dock state `detached` |
+| 15:05:15 | Listener removed the fragment and reloaded | `eDP-2` back at `0x900`, 2880×1800 @120, scale 2 |
+
+Each transition completed within about one second. `hyprctl configerrors`
+was empty afterwards and no fragment was left behind. The manual reload is
+user-reported; the sampling shows no state change in that window but cannot
+independently prove the reload ran.
 
 ## Install and inspect
 
@@ -78,8 +114,8 @@ journalctl --user -b | grep ux8406ca-keyboard-dock
 hyprctl monitors all
 ```
 
-If the display configuration is reloaded manually while the keyboard remains
-docked, restart the monitor or run it once to reassert physical state:
+To reassert the physical state by hand (for example, after deleting the
+fragment), run it once:
 
 ```bash
 ~/.local/bin/ux8406ca-keyboard-dock --once
