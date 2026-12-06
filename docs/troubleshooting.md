@@ -15,7 +15,11 @@ first pre-install version of a replaced file is kept under
 
 Confirm that `~/.config/hypr/monitors.lua` contains the two explicit rules and
 that `hyprctl monitors` reports `eDP-1` at `0x0`, `eDP-2` at `0x900`, scale 2.
-Check that another later-loaded monitor rule does not override them.
+Check that another later-loaded monitor rule does not override them. On
+Omarchy 4.6 and later, choices saved in the top-bar monitor panel
+(`~/.local/state/omarchy/monitors/settings`) load after `monitors.lua` and
+win; remove the internal panels' lines there. See the
+[layout notes](dual-screen-layout.md#omarchy-46-monitor-panel).
 
 ## Wrong panel changes brightness
 

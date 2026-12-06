@@ -151,6 +151,53 @@ ensure_marked_autostart() {
     "$snippet" >>"$destination"
 }
 
+ensure_layout_block() {
+  local destination="$HOME/.config/hypr/monitors.lua"
+  local snippet="$repo_dir/configs/omarchy/monitors.lua"
+  local backup="$backup_dir/monitors.lua" absent="$backup_dir/monitors.lua.absent"
+  local begin='-- BEGIN ux8406ca-linux layout' end='-- END ux8406ca-linux layout'
+  local block
+
+  # Earlier releases replaced the whole file; uninstall that version first.
+  if [[ -f "$manifest_dir/monitors.lua.sha256" ]]; then
+    printf 'Layout was installed as a whole file by an earlier release.\n' >&2
+    printf 'Run ./uninstall.sh --layout first, then install again.\n' >&2
+    exit 1
+  fi
+
+  if [[ -f "$destination" ]] && rg -qxF -- "$begin" "$destination"; then
+    block="$(sed -n "/^${begin}$/,/^${end}$/p" "$destination")"
+    if [[ "$block" == "$(<"$snippet")" ]]; then
+      printf 'Unchanged: managed layout block already exists in %s\n' "$destination"
+      return
+    fi
+    printf 'Refusing to replace a modified managed layout block: %s\n' "$destination" >&2
+    exit 1
+  fi
+
+  # Rules written by hand, or kept by Omarchy's monitors.lua migration.
+  if [[ -f "$destination" ]] && rg -q '^\s*output\s*=\s*"eDP-[12]"' "$destination"; then
+    printf 'Unchanged: unmanaged eDP-1/eDP-2 rules already exist in %s\n' "$destination"
+    printf 'Remove them and run --layout again to let this repository manage the layout.\n'
+    return
+  fi
+
+  if [[ ! -e "$backup" && ! -e "$absent" ]]; then
+    if [[ -e "$destination" ]]; then
+      printf 'Backup: %s -> %s\n' "$destination" "$backup"
+      cp -a -- "$destination" "$backup"
+    else
+      printf 'Record originally absent: %s\n' "$destination"
+      : >"$absent"
+    fi
+  fi
+
+  mkdir -p "$(dirname "$destination")"
+  printf 'Append layout block: %s\n' "$destination"
+  [[ -s "$destination" ]] && printf '\n' >>"$destination"
+  cat -- "$snippet" >>"$destination"
+}
+
 install_fn_udev_rule() {
   local source="$repo_dir/configs/udev/70-ux8406ca-fn-mode.rules"
   local destination="/etc/udev/rules.d/70-ux8406ca-fn-mode.rules"
@@ -180,8 +227,7 @@ install_fn_udev_rule() {
 }
 
 if (( layout )); then
-  install_managed_file layout "$repo_dir/configs/omarchy/monitors.lua" \
-    "$HOME/.config/hypr/monitors.lua" monitors.lua
+  ensure_layout_block
 fi
 
 if (( brightness )); then

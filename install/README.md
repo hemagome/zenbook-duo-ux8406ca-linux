@@ -7,7 +7,7 @@ Available components:
 
 | Component | User files managed |
 |---|---|
-| `layout` | `~/.config/hypr/monitors.lua` |
+| `layout` | one marked block in `~/.config/hypr/monitors.lua` (Omarchy's template is kept) |
 | `brightness` | `~/.local/bin/omarchy-brightness-display`, two symlink directories, one marked block in `~/.config/hypr/hyprland.lua` |
 | `keyboard-dock` | `~/.local/bin/ux8406ca-keyboard-dock`, one marked block in `~/.config/hypr/autostart.lua` |
 | `fn-mode` | Fn/backlight user CLIs and compiled HID helper, one marked autostart block, and `/etc/udev/rules.d/70-ux8406ca-fn-mode.rules` |

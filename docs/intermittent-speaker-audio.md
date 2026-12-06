@@ -258,6 +258,133 @@ playback and reboots remain valid observations, but do not demonstrate a fix.
 No audio service was restarted and no mixer or system setting was changed.
 This capture does not establish a causal link to the earlier VMD BIOS test.
 
+### Historical factor comparison — 2026-10-19
+
+A [109-boot comparison](audio-factor-analysis-2026-10-19.md) found a higher
+observed timeout proportion with an initially online AC adapter (30/64)
+than offline (9/45). Both groups contain failures. USB keyboard presence
+also varies, but does not show a consistent independent effect across kernels.
+All 39 timeout boots logged their first fault before any recorded suspension.
+The current 15:18 boot has no timeout through approximately 15:23; the user
+confirmed sound, with charging and detached keyboard observed in that session.
+These observations do not establish causation or statistical randomness.
+
+### Targeted keyboard-at-start observation — 2026-10-19, 16:09
+
+The user reported failure when starting with the keyboard on the lower screen,
+then recovered audio when starting without it. The 16:00:02 boot enumerates
+the USB dock keyboard and logs the same timeout for both amplifiers at
+16:00:06 and 16:00:28. The 16:01:30 boot has no matching USB keyboard
+enumeration or amplifier timeout through inspection at 16:09. Both boots
+use `7.2.8-9-omarchy` and initially report AC online. The current state is
+detached keyboard, AC online, battery full at 100%.
+
+This supports repeating a keyboard-at-start comparison with power and boot
+method held constant. It does not yet establish causation. See the
+[targeted comparison and protocol](audio-factor-analysis-2026-10-19.md#targeted-keyboard-follow-up--2026-10-19-1609).
+
+### Keyboard-present repeat passed — 2026-10-19, 16:25
+
+The user then started with the keyboard connected and confirmed audible
+speaker output. The 16:21:42 boot (`3fb43cee42c2457ea6f669001bb15a9d`)
+uses `7.2.8-9-omarchy`, initially reports AC online and enumerates the dock
+keyboard before both amplifiers bind. At 16:25:11 the dock state is `docked`,
+AC is online and battery full at 100%, with no amplifier timeout logged.
+This is a counterexample to the keyboard-at-start condition reliably causing
+the fault, including under the same initial AC status and kernel as the
+16:00 failure. A conditional interaction remains unproven; the trigger is
+still unresolved.
+
+### Root-cause investigation — 2026-12-06
+
+**Kernel `7.3.6` does not fix the fault.** Boot `b6efb658` (2026-12-05 01:03,
+`7.3.6-11-omarchy`) logged the timeout on both amplifiers. The current boot
+`b36ef6a2` (2026-12-06 13:22) is clean so far.
+
+#### A timing signature at codec init separates failing from clean boots
+
+The journal still holds kernel logs for 20 boots from 2026-11-14 onwards:
+7 failing and 13 clean. They were compared using the kernel's own timestamps
+(`_SOURCE_MONOTONIC_TIMESTAMP`; `short-monotonic` is skewed for early lines).
+The measured interval runs from the right amplifier's `CS35L41 Bound` line to
+`hda_dsp_hdmi_build_controls`:
+
+| Group | Interval | Boots |
+|---|---|---|
+| Failing | **0.391–0.403 s** | 7 / 7 |
+| Clean | **0.443–0.453 s** | 13 / 13 |
+
+The two ranges do not overlap; the gap is about 50 ms. Probe, `Reset line
+busy`, wmfw load, calibration and bind match to within a few milliseconds.
+AC state, dock keyboard and the previous boot's shutdown type are mixed
+across both groups. No kernel message is unique to either group. Raw table:
+[`data/audio-codec-init-timing-2026-12-06.txt`](data/audio-codec-init-timing-2026-12-06.txt).
+
+The only 50 ms-granular wait in that window is `alc294_hp_init()`
+(`sound/hda/codecs/realtek/alc269.c`). It runs once at boot, starts the
+ALC294 headphone depop sequence, and polls coef `0x58` index `0x01` bit
+`0x80` (busy) in 50 ms steps. Clean boots wait one step. Failing boots read
+"not busy" at once, which suggests the codec's analog section is in a
+different power state at probe time.
+
+**Conclusion:** the outcome is decided at codec initialization, before any
+playback, and before the CS35L41 driver tries to power up the amplifiers.
+The fault is therefore not a race inside the CS35L41 driver. The trigger is
+on the ALC294 / board-power side.
+
+#### Proposed mechanism (partly inferred)
+
+- `BST: 1` is `CS35L41_EXT_BOOST`. `cs35l41_hda_property.c` has no entry for
+  `10431C43`, and the ACPI `_DSD` has no boost properties. The timeout comes
+  from the external-boost branch of `cs35l41_global_enable()`, called from the
+  PREPARE playback hook.
+- The amplifiers take their clock from the codec: the PLL uses BCLK as input
+  and the serial port runs as clock consumer. The PLL must lock on the
+  ALC294's I2S clock before `PUP_DONE` can assert.
+- Upstream already documents this failure mode for another laptop (a Yoga
+  Slim 7 fixup in `alc269.c`): the codec stops clocking I2S, and the
+  amplifiers then fail to power up.
+- Both amplifiers fail within about 200 ms of each other, which points to a
+  shared input: the codec's I2S clock or the external VSPK/VBST rail. SPI
+  access, firmware download and calibration work, so the amplifiers' digital
+  side is healthy.
+- The bad state persists for the whole boot, in one case for about 3 hours,
+  across runtime suspends of the codec and amplifiers. That fits a power or
+  clock state set at power-on (board/BIOS/EC) better than soft driver state.
+- The earlier AC-adapter and keyboard correlations may be indirect effects of
+  that power-on state.
+
+**Confidence:** high that the failure is fixed at codec init, on the
+ALC294/board side. Medium that the missing input is the I2S BCLK; a missing
+external VSPK/VBST rail tied to the same analog power state is the
+alternative.
+
+**Not proven:** codec coefficients and amplifier registers were not read
+(that needs root or writes to `hwC0D0`). ACPI tables were not decompiled
+(root-only; `iasl` is not installed), so the CSC3551 `_DSD` GPIOs and any
+EC/`_PSR` link to the amplifier rail were not checked. Upstream maps
+`1043:1c43` to `ALC245_FIXUP_CS35L41_SPI_2` (labelled UX8406MA) and has no
+merged fix. The same error is reported, unresolved, for UX8406MA (Launchpad
+bug 2115928) and for UX3405MA ([kernel bug 218991](https://bugzilla.kernel.org/show_bug.cgi?id=218991),
+linked to rebooting from Windows).
+
+#### Experiments to confirm (next failing boot, before any reload)
+
+1. As root, read ALC294 coef `0x58` index `0x01`, plus coefs `0x10`, `0x46`
+   and `0x6f`, with `hda-verb` on `/dev/snd/hwC0D0`. Dump the CS35L41 IRQ
+   status registers and `PLL_CLK_CTRL` through regmap debugfs. Compare with a
+   clean boot. PLL not locked means the BCLK is missing; VP/VBST brownout bits
+   mean the rail is missing.
+2. Test headphones. If they fail too, the codec's analog power is missing. If
+   they work, the cause is the amplifier clock or the VSPK rail.
+3. Force a codec re-init (`echo 1 > /sys/class/sound/hwC0D0/reconfig` as
+   root, or rebind SOF). Recovery means codec soft state; no recovery means a
+   board rail.
+4. If step 1 shows a codec clock or coef difference: write a local `alc269.c`
+   fixup for `1043:1c43`, modelled on the Yoga Slim 7 one, that keeps pin
+   `0x17` on a DAC that stays powered or forces the I2S coef. A cheaper first
+   test is `power_save=0` for `snd_hda_intel`.
+
 ## Reproduction data to capture
 
 When the speakers are silent, record whether the failure followed any of these

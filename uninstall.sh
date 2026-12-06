@@ -168,6 +168,48 @@ remove_marked_autostart() {
   rm -f -- "$temp" "$block"
 }
 
+remove_layout_block() {
+  local destination="$HOME/.config/hypr/monitors.lua"
+  local snippet="$repo_dir/configs/omarchy/monitors.lua"
+  local absent="$backup_dir/monitors.lua.absent"
+  local begin='-- BEGIN ux8406ca-linux layout' end='-- END ux8406ca-linux layout'
+  local temp
+
+  # Earlier releases replaced the whole file and recorded its checksum.
+  if [[ -f "$manifest_dir/monitors.lua.sha256" ]]; then
+    restore_managed_file "$destination" monitors.lua
+    return
+  fi
+
+  [[ -f "$destination" ]] && rg -qxF -- "$begin" "$destination" ||
+    { printf 'Not installed: managed layout block in %s\n' "$destination"; return; }
+  if [[ "$(sed -n "/^${begin}$/,/^${end}$/p" "$destination")" != "$(<"$snippet")" ]]; then
+    printf 'Refusing to remove a modified managed layout block: %s\n' "$destination" >&2
+    exit 1
+  fi
+
+  temp="$(mktemp "${TMPDIR:-/tmp}/ux8406ca-monitors.XXXXXX")"
+  awk -v begin="$begin" -v end="$end" '
+    $0 == begin { skip=1; previous=""; have_previous=0; next }
+    $0 == end { skip=0; next }
+    !skip {
+      if (have_previous) print previous
+      previous=$0
+      have_previous=1
+    }
+    END { if (have_previous) print previous }
+  ' "$destination" >"$temp"
+
+  if [[ -e "$absent" ]] && ! rg -q '\S' "$temp"; then
+    printf 'Remove: %s\n' "$destination"
+    rm -f -- "$destination" "$absent"
+  else
+    printf 'Remove managed layout block: %s\n' "$destination"
+    cp -- "$temp" "$destination"
+  fi
+  rm -f -- "$temp"
+}
+
 stop_fn_mode() {
   local pid_file="${XDG_RUNTIME_DIR:-/tmp}/ux8406ca-fn-mode.pid" pid
   [[ -r "$pid_file" ]] || return 0
@@ -216,7 +258,7 @@ if (( brightness )); then
 fi
 
 if (( layout )); then
-  restore_managed_file "$HOME/.config/hypr/monitors.lua" monitors.lua
+  remove_layout_block
 fi
 
 if (( keyboard_dock )); then

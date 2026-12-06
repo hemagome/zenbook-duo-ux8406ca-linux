@@ -9,6 +9,29 @@ reproduced on the UX8406CA with a current kernel.
 
 ## Tested system
 
+**Latest review — 2026-12-06:** Omarchy `4.6.0-1`, running kernel
+`7.3.6-11-omarchy`. The Intel VMD MTL016/ARL004 interrupt fix is now present
+in the **vanilla** Arch 7.3.6 kernel as well, not only Omarchy's. ASUS HID
+still has no Duo keyboard support (also absent in `7.4-rc5`) and Omarchy
+brightness still selects one backlight for both panels, so every repository
+workaround remains required. Omarchy 4.6 migrated `monitors.lua` to a new
+template; the layout rules survived. Speaker audio still fails on 7.3.6. For
+the first time, failing boots can be told apart in the logs: they show a
+~50 ms shorter ALC294 headphone-init wait, so the failure is decided at codec
+initialization, not in the CS35L41 driver
+([root-cause analysis](docs/intermittent-speaker-audio.md#root-cause-investigation--2026-12-06)). See the
+[December revalidation](docs/revalidation-2026-12-06.md).
+
+**Previous review — 2026-11-05:** Omarchy `4.5.0-3`, running kernel
+`7.2.15-1-omarchy`. The native VMD interrupt-ordering fix remains confirmed,
+but successful VMD-on boot is still unvalidated after the October failed
+attempt. Both speaker amplifiers again logged `PUP_DONE_MASK: -110` in the
+current boot. No installed repository workaround was established as obsolete;
+retain the brightness, layout, keyboard and dock integrations. See the
+[November revalidation](docs/revalidation-2026-11-05.md) for evidence and limits.
+
+The following table and narrative record the earlier October 19 baseline.
+
 | Component | Tested version / hardware |
 |---|---|
 | Model | ASUS Zenbook Duo UX8406CA (`UX8406CA_UX8406CA`) |
