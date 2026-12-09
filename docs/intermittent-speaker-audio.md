@@ -385,6 +385,80 @@ linked to rebooting from Windows).
    `0x17` on a DAC that stays powered or forces the I2S coef. A cheaper first
    test is `power_save=0` for `snd_hda_intel`.
 
+### Failing-boot capture — 2026-12-09
+
+Boot `0ef53776` (12:13:31, kernel `7.3.6-15-omarchy`, AC online, keyboard
+detached) started silent. Both amplifiers logged the timeout at boot and on
+every later playback. The previous boot `1270e132` (11:51) also failed.
+**Both boots measured 0.398 s on the codec-init interval**, inside the
+failing range, so the timing signature now matches 9 of 9 failing boots.
+Raw captures: [`data/audio-failing-boot-2026-12-09/`](data/audio-failing-boot-2026-12-09/).
+
+**CS35L41 registers read with root during playback, compared with a working
+boot** (`18d8b750`, 13:07, same kernel, tone audible, no timeout). Both
+amplifiers behave alike; values shown for `.0`:
+
+| Register | Failing boot | Working boot | Reading |
+|---|---|---|---|
+| `PWR_CTRL1` 0x2014 / `PWR_CTRL2` 0x2018 / `PLL_CLK_CTRL` 0x2C04 | `1` / `0x3001` / `0x430` | identical | Same configuration: global and amplifier enable, external boost, PLL referenced to BCLK at 3.072 MHz |
+| `IRQ1_RAW_STATUS3` 0x10098 | `0x20000011` | `0x2000000f` | **PLL locked (bit 1) only on the working boot; PLL unlock (bit 4) asserted on the failing boot** |
+| `IRQ1_RAW_STATUS1` 0x10090 | `0x40406001` | `0x41406001` | Power-up state (bit 24) reached only on the working boot |
+| `IRQ1_STATUS1` 0x10010 | `0x01400001` | `0x00400001` | Failing boot: `PUP_DONE` latched later and never cleared, because the driver had already given up after 100 ms |
+| `IRQ1_STATUS3` 0x10018 | `0x2000003f` | `0x2000002f` | PLL-unlock event latched only on the failing boot |
+
+The amplifiers are configured identically in both boots. On the failing
+boot their PLL has no BCLK to lock onto, so power-up cannot complete within
+the driver's 100 ms poll, and the driver aborts before unmuting.
+
+**Correction:** ALC294 processing coefficients read through the codec's hwdep
+device returned `0xffffffff` (coefex node `0x58`) and `0x0000` (all 128 of
+vendor node `0x20`) on **both** the failing and the working boot. That
+reading method does not work under SOF on this machine and provides no
+evidence either way. The idea that `alc294_hp_init()` reads `-1` on failing
+boots is therefore unverified; it remains only one possible explanation of
+the 50 ms difference.
+
+**Headphones also fail.** With wired headphones (Sonos Ace, 3.5 mm) the jack
+was detected and PipeWire switched to the Headphones sink. The headphone pin
+was unmuted (`0x00`), the DAC powered (`D0`), the PCM `RUNNING`. The user
+heard only hiss that rose when playback started, never the tone, including
+with a YouTube video. The headphone path does not involve the CS35L41
+amplifiers. The analog output is powered; the audio signal does not reach it.
+
+**Recovery attempts in the same boot, all failed:**
+
+| Attempt | Result |
+|---|---|
+| Codec `reconfig` through sysfs | Refused: `Codec reset is not supported with ASoC` |
+| `s2idle` suspend/resume (~8 s) | Amplifiers reset and reloaded firmware; timeout and missing PLL lock persisted |
+| Unbind/rebind of the whole SOF device `0000:00:1f.3` | DSP, codec and both amplifiers probed again without errors; same timeout, PLL still unlocked, headphones still silent |
+
+#### Revised conclusion
+
+- The CS35L41 amplifiers are **not** the cause. They fail identically after
+  a full reset, and the headphones, which bypass them, fail too.
+- The fault is in the **ALC294's digital output side** (or the HDA link
+  feeding it). Normal widget verbs work: jack detection, pin control, mute,
+  power states. But no audio signal reaches the analog headphone output, and
+  no I2S bit clock reaches the amplifiers (PLL unlocked), hence the `-110`.
+- The state is set at power-on and survives `s2idle` and a complete reload
+  of every audio driver. It is not recoverable from software in the running
+  boot, so no automatic recovery service is possible with what is known.
+  Whether a full power-off clears it more reliably than a warm reboot is
+  still untested.
+
+Next steps:
+
+1. Working-boot comparison: **done** (table above). On each silent boot,
+   run `sudo scripts/ux8406ca-audio-capture failing` before anything else;
+   the PLL bit in `IRQ1_RAW_STATUS3` is the quick confirmation.
+2. Record whether each failure follows a reboot or a cold power-on, and
+   whether the next cold power-on recovers.
+3. Report upstream (alsa-devel, Realtek/Cirrus HDA maintainers, kernel
+   bugzilla) for `1043:1c43`: on some boots the ALC294 delivers neither
+   headphone audio nor I2S clock to the CS35L41s, from power-on, surviving
+   s2idle and a full SOF rebind.
+
 ## Reproduction data to capture
 
 When the speakers are silent, record whether the failure followed any of these

@@ -86,3 +86,12 @@ October). `ux8406ca-keyboard-dock`, `ux8406ca-fn-mode` and
 - Inspect the initramfs before any VMD-on test.
 - Validate touch coordinates.
 - Audio: see [root-cause analysis](intermittent-speaker-audio.md#root-cause-investigation--2026-12-06).
+
+## Follow-up — 2026-12-09 failing boot
+
+On `7.3.6-15-omarchy` the speakers failed again. A root capture during
+playback showed the amplifiers' PLL unlocked (locked on a working boot
+captured afterwards) and **headphones silent as well**. Suspend/resume and
+a full SOF unbind/rebind did not recover it. The fault is now located on the
+ALC294 digital side, not the CS35L41 amplifiers; see the
+[audio investigation](intermittent-speaker-audio.md#failing-boot-capture--2026-12-09).

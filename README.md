@@ -19,7 +19,10 @@ template; the layout rules survived. Speaker audio still fails on 7.3.6. For
 the first time, failing boots can be told apart in the logs: they show a
 ~50 ms shorter ALC294 headphone-init wait, so the failure is decided at codec
 initialization, not in the CS35L41 driver
-([root-cause analysis](docs/intermittent-speaker-audio.md#root-cause-investigation--2026-12-06)). See the
+([root-cause analysis](docs/intermittent-speaker-audio.md#root-cause-investigation--2026-12-06)).
+A 2026-12-09 failing boot showed headphones silent too and the amplifiers'
+PLL without a clock; no software reload recovered it
+([capture](docs/intermittent-speaker-audio.md#failing-boot-capture--2026-12-09)). See the
 [December revalidation](docs/revalidation-2026-12-06.md).
 
 **Previous review — 2026-11-05:** Omarchy `4.5.0-3`, running kernel
@@ -66,7 +69,7 @@ amplifiers. The intermittent audio bug remains reproduced on the current kernel.
 | Both internal panels at 120 Hz | ✅ Works upstream | Both modes are exposed normally |
 | Touch and stylus on both panels | ✅ Works upstream | Two touch and two stylus devices detected |
 | Wi-Fi, Bluetooth, microphone, webcam | ✅ Works upstream | No repository workaround required |
-| Internal speakers | ⚠️ Partial / bug reproduced | Reproduced on `7.2.8-9-omarchy`, 2026-10-19 at 15:10, after earlier successful tests and reboots; both amplifiers report `PUP_DONE_MASK: -110`; see [speaker audio investigation](docs/intermittent-speaker-audio.md) |
+| Internal speakers and headphones | ⚠️ Partial / bug reproduced | Intermittent, still on `7.3.6-15-omarchy` (2026-12-09). On failing boots both CS35L41 amplifiers report `PUP_DONE_MASK: -110` and the headphone output is silent too; the fault is in the ALC294 codec's digital side and needs a power cycle; see [speaker audio investigation](docs/intermittent-speaker-audio.md) |
 | LUKS, Btrfs, Limine, Windows dual boot | ✅ Works upstream | Installation-specific; keep backups |
 | Vertical dual-screen layout | 🛠 Workaround required | Explicit Hyprland positions and scale |
 | Independent brightness in Omarchy UI | 🛠 Workaround required | Per-monitor backlight wrapper |

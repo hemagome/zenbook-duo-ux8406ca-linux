@@ -1,0 +1,163 @@
+### 2026-12-09T13:01:18-06:00 stop audio services
+### unbind 0000:00:1f.3
+unbind OK
+### bind 0000:00:1f.3
+bind OK
+### kernel messages since unbind
+Dec 09 13:01:23.427576 omarchy kernel: sof-audio-pci-intel-mtl 0000:00:1f.3: Booted firmware version: 2.15.0.1
+Dec 09 13:01:23.453372 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0: ALC294: picked fixup  for PCI SSID 1043:1c43
+Dec 09 13:01:23.514390 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43.wmfw: format 3 timestamp 0x64269d09
+Dec 09 13:01:23.515378 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43.wmfw: Fri 31 Mar 2023 10:42:49 W. Europe Daylight Time
+Dec 09 13:01:23.577414 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: DSP1: Firmware: 400a4 vendor: 0x2 v0.65.0, 2 algorithms
+Dec 09 13:01:23.578384 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43-spkid0-l0.bin (v1): v0.65.0
+Dec 09 13:01:23.578807 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: DSP1: spk-prot: C:\Users\tyang\Desktop\Product Setting\SmartAMP\ASUS\ASUS_Zenbook\2024Projects\UX8406\Tuning Release
+Dec 09 13:01:23.596333 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: Calibration applied: R0=9972
+Dec 09 13:01:23.612379 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: Firmware Loaded - Type: spk-prot, Gain: 17
+Dec 09 13:01:23.613191 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: CS35L41 Bound - SSID: 10431C43, BST: 1, VSPK: 1, CH: L, FW EN: 1, SPKID: 0
+Dec 09 13:01:23.613661 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0: bound spi1-CSC3551:00-cs35l41-hda.0 (ops cs35l41_hda_comp_ops [snd_hda_scodec_cs35l41])
+Dec 09 13:01:23.660394 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43.wmfw: format 3 timestamp 0x64269d09
+Dec 09 13:01:23.661360 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43.wmfw: Fri 31 Mar 2023 10:42:49 W. Europe Daylight Time
+Dec 09 13:01:23.724573 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: DSP1: Firmware: 400a4 vendor: 0x2 v0.65.0, 2 algorithms
+Dec 09 13:01:23.725446 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: DSP1: cirrus/cs35l41-dsp1-spk-prot-10431c43-spkid0-r0.bin (v1): v0.65.0
+Dec 09 13:01:23.725821 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: DSP1: spk-prot: C:\Users\tyang\Desktop\Product Setting\SmartAMP\ASUS\ASUS_Zenbook\2024Projects\UX8406\Tuning Release
+Dec 09 13:01:23.743380 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: Calibration applied: R0=10604
+Dec 09 13:01:23.760378 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: Firmware Loaded - Type: spk-prot, Gain: 17
+Dec 09 13:01:23.761250 omarchy kernel: cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: CS35L41 Bound - SSID: 10431C43, BST: 1, VSPK: 0, CH: R, FW EN: 1, SPKID: 0
+Dec 09 13:01:23.761680 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0: bound spi1-CSC3551:00-cs35l41-hda.1 (ops cs35l41_hda_comp_ops [snd_hda_scodec_cs35l41])
+Dec 09 13:01:23.762037 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0: autoconfig for ALC294: line_outs=1 (0x17/0x0/0x0/0x0/0x0) type:speaker
+Dec 09 13:01:23.762383 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0:    speaker_outs=0 (0x0/0x0/0x0/0x0/0x0)
+Dec 09 13:01:23.762659 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0:    hp_outs=1 (0x21/0x0/0x0/0x0/0x0)
+Dec 09 13:01:23.762931 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0:    mono: mono_out=0x0
+Dec 09 13:01:23.763230 omarchy kernel: snd_hda_codec_alc269 ehdaudio0D0:    inputs:
+### start audio services
+ ├─ Sinks:
+ │      52. Core Ultra 200H/200V Series Processors HD Audio HDMI / DisplayPort 2 Output (Stereo) [vol: 1.00]
+ │      54. Core Ultra 200H/200V Series Processors HD Audio HDMI / DisplayPort 3 Output (Stereo) [vol: 1.00]
+ │      55. Core Ultra 200H/200V Series Processors HD Audio HDMI / DisplayPort 1 Output (Stereo) [vol: 1.00]
+ │  *   66. Core Ultra 200H/200V Series Processors HD Audio Headphones [vol: 0.40]
+ │  
+ ├─ Sources:
+ ├─ Sinks:
+### 2026-12-09T13:01:33-06:00 kernel 7.3.6-15-omarchy
+### codec coefs (idle)
+node58 idx00=0xffffffff idx01=0xffffffff
+### amp runtime status (idle)
+/sys/bus/spi/devices/spi1-CSC3551:00-cs35l41-hda.0 active
+/sys/bus/spi/devices/spi1-CSC3551:00-cs35l41-hda.1 active
+### start playback as USER
+### amp runtime status (playing)
+/sys/bus/spi/devices/spi1-CSC3551:00-cs35l41-hda.0 active
+/sys/bus/spi/devices/spi1-CSC3551:00-cs35l41-hda.1 active
+### regmap /sys/kernel/debug/regmap/spi1-CSC3551:00-cs35l41-hda.0
+0002014: 00000001
+0002018: 00003001
+000201c: 01000010
+000242c: 02010000
+0002908: 00000081
+0002c04: 00000430
+0002c0c: 00000003
+0004804: 00000021
+0004808: 20200200
+0004c00: 00000032
+0006000: 00008000
+0010004: 00000000
+0010010: 01400003
+0010014: 00301f00
+0010018: 2000003f
+001001c: 80068003
+0010090: 40406001
+0010094: 0a000000
+0010098: 20000011
+001009c: 02800002
+### regmap /sys/kernel/debug/regmap/spi1-CSC3551:00-cs35l41-hda.1
+0002014: 00000001
+0002018: 00003001
+000201c: 01000010
+000242c: 02000000
+0002908: 00000081
+0002c04: 00000430
+0002c0c: 00000003
+0004804: 00000021
+0004808: 20200200
+0004c00: 00000032
+0006000: 00008000
+0010004: 00000000
+0010010: 01400000
+0010014: 00301f00
+0010018: 2000003f
+001001c: 80028003
+0010090: 40406000
+0010094: 0a000000
+0010098: 20000010
+001009c: 02800002
+### codec coefs (playing)
+node58 idx00=0xffffffff idx01=0xffffffff
+### codec pins (playing)
+Node 0x02 [Audio Output] wcaps 0x41d: Stereo Amp-Out
+  Control: name="Headphone Playback Volume", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
+  Amp-Out vals:  [0x38 0x38]
+  Converter: stream=1, channel=0
+  PCM:
+    rates [0x60]: 44100 48000
+    bits [0xe]: 16 20 24
+    formats [0x1]: PCM
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+Node 0x03 [Audio Output] wcaps 0x41d: Stereo Amp-Out
+  Control: name="Speaker Playback Volume", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
+  Amp-Out vals:  [0x57 0x57]
+  Converter: stream=1, channel=0
+  PCM:
+    rates [0x60]: 44100 48000
+    bits [0xe]: 16 20 24
+    formats [0x1]: PCM
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+Node 0x04 [Vendor Defined Widget] wcaps 0xf00000: Mono
+--
+Node 0x17 [Pin Complex] wcaps 0x40058d: Stereo Amp-Out
+  Control: name="Speaker Playback Switch", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x00, nsteps=0x00, stepsize=0x00, mute=1
+  Amp-Out vals:  [0x80 0x80]
+  Pincap 0x0001001c: OUT HP EAPD Detect
+  EAPD 0x2: EAPD
+  Pin Default 0x90170110: [Fixed] Speaker at Int N/A
+    Conn = Analog, Color = Unknown
+    DefAssociation = 0x1, Sequence = 0x0
+    Misc = NO_PRESENCE
+  Pin-ctls: 0x40: OUT
+  Unsolicited: tag=00, enabled=0
+--
+Node 0x21 [Pin Complex] wcaps 0x40058d: Stereo Amp-Out
+  Control: name="Headphone Playback Switch", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x00, nsteps=0x00, stepsize=0x00, mute=1
+  Amp-Out vals:  [0x00 0x00]
+  Pincap 0x0001001c: OUT HP EAPD Detect
+  EAPD 0x2: EAPD
+  Pin Default 0x04211020: [Jack] HP Out at Ext Right
+    Conn = 1/8, Color = Black
+    DefAssociation = 0x2, Sequence = 0x0
+  Pin-ctls: 0xc0: OUT HP
+  Unsolicited: tag=01, enabled=1
+  Power states:  D0 D1 D2 D3 EPSS
+state: RUNNING
+owner_pid   : 26829
+trigger_time: 2928.407721744
+tstamp      : 2933.509481815
+delay       : 3279
+avail       : 29664
+avail_max   : 30368
+-----
+hw_ptr      : 245088
+appl_ptr    : 248192
+[ 2931.497356] cs35l41-hda spi1-CSC3551:00-cs35l41-hda.0: Failed waiting for CS35L41_PUP_DONE_MASK: -110
+[ 2931.600446] cs35l41-hda spi1-CSC3551:00-cs35l41-hda.1: Failed waiting for CS35L41_PUP_DONE_MASK: -110
+### done
+### PUP_DONE timeouts since rebind:
+2

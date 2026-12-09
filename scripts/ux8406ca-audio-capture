@@ -1,0 +1,76 @@
+#!/bin/bash
+# Read-only diagnostic capture for the UX8406CA speaker failure.
+#
+# Records, while a short 440 Hz tone plays on the default sink:
+#   - CS35L41 power, clock and interrupt-status registers (regmap debugfs).
+#     The discriminator is IRQ1_RAW_STATUS3 (0x10098): PLL lock bit 1 set on
+#     working boots (0x2000000f), clear with unlock bit 4 set on failing ones.
+#   - codec pin/converter state, PCM status and new PUP_DONE timeouts
+#
+# Nothing is written to the codec or amplifiers. ALC294 coefficients are not
+# read: through hwdep under SOF they read 0x0000 / 0xffffffff on working and
+# failing boots alike, so that method is not usable on this machine.
+#
+# Usage: sudo ux8406ca-audio-capture [label]
+# Output: ~/.local/state/ux8406ca-linux/audio-captures/<timestamp>-<label>/
+
+set -u
+
+user="${SUDO_USER:?run with sudo}"
+uid="$(id -u "$user")"
+home="$(getent passwd "$user" | cut -d: -f6)"
+label="${1:-capture}"
+[[ "$label" =~ ^[A-Za-z0-9._-]+$ ]] || { printf 'Invalid label\n' >&2; exit 2; }
+out="$home/.local/state/ux8406ca-linux/audio-captures/$(date +%Y%m%d-%H%M%S)-$label"
+mkdir -p "$out"
+
+as_user() {
+  sudo -u "$user" XDG_RUNTIME_DIR="/run/user/$uid" "$@"
+}
+
+amp_status() {
+  local d
+  for d in /sys/bus/spi/devices/spi*-CSC3551:00-cs35l41-hda.*; do
+    printf '%s %s\n' "${d##*/}" "$(cat "$d/power/runtime_status")"
+  done
+}
+
+tone="$out/tone.wav"
+python3 -I - "$tone" <<'EOF'
+import math, struct, sys, wave
+w = wave.open(sys.argv[1], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000)
+frame = b''.join(struct.pack('<hh', v, v) for v in
+                 (int(0.35 * 32767 * math.sin(2 * math.pi * 440 * i / 48000)) for i in range(48000)))
+w.writeframes(frame * 6); w.close()
+EOF
+
+exec > >(tee "$out/summary.txt") 2>&1
+mark="$(date +%s)"
+echo "### $(date --iso-8601=seconds) kernel $(uname -r) boot $(cat /proc/sys/kernel/random/boot_id)"
+echo "### AC online: $(cat /sys/class/power_supply/A*/online 2>/dev/null)"
+echo "### PUP_DONE timeouts so far this boot: $(journalctl -k -b --no-pager | grep -c PUP_DONE)"
+echo "### default sink"; as_user wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -E 'node.name|node.description'
+echo "### amplifiers (idle)"; amp_status
+
+as_user pw-play "$tone" &
+player=$!
+sleep 2.5
+
+echo "### amplifiers (playing)"; amp_status
+for r in /sys/kernel/debug/regmap/*cs35l41*; do
+  name="${r##*/}"
+  cat "$r/registers" >"$out/regs-$name.txt" 2>&1
+  echo "### registers $name (playing)"
+  grep -E '^0*(2014|2018|201c|2908|2c04|2c0c|4804|4808|10010|10014|10018|1001c|10090|10094|10098|1009c):' \
+    "$out/regs-$name.txt"
+done
+echo "### codec converters and pins (playing)"
+grep -A14 -E '^Node 0x(02|03|17|21) ' /proc/asound/card0/codec#0
+echo "### PCM status (playing)"; cat /proc/asound/card0/pcm0p/sub0/status
+wait "$player"
+
+echo "### PUP_DONE timeouts during capture: $(journalctl -k --since "@$mark" --no-pager | grep -c PUP_DONE)"
+echo "### Did the tone play audibly? Record the answer next to this capture."
+rm -f "$tone"
+chown -R "$user:" "$out"
+echo "### saved to $out"
