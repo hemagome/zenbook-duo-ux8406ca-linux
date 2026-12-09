@@ -69,7 +69,7 @@ amplifiers. The intermittent audio bug remains reproduced on the current kernel.
 | Both internal panels at 120 Hz | ✅ Works upstream | Both modes are exposed normally |
 | Touch and stylus on both panels | ✅ Works upstream | Two touch and two stylus devices detected |
 | Wi-Fi, Bluetooth, microphone, webcam | ✅ Works upstream | No repository workaround required |
-| Internal speakers and headphones | ⚠️ Partial / bug reproduced | Intermittent, still on `7.3.6-15-omarchy` (2026-12-09). On failing boots both CS35L41 amplifiers report `PUP_DONE_MASK: -110` and the headphone output is silent too; the fault is in the ALC294 codec's digital side and needs a power cycle; see [speaker audio investigation](docs/intermittent-speaker-audio.md) |
+| Internal speakers and headphones | ⚠️ Partial / bug reproduced | Intermittent, still on `7.3.6-15-omarchy` (2026-12-09). On failing boots both CS35L41 amplifiers report `PUP_DONE_MASK: -110` and the headphone output is silent too; triggered by a **warm restart from Windows into Linux**; use Shut down in Windows instead, or power off a silent Linux boot. BIOS 315 does not fix it; see [speaker audio investigation](docs/intermittent-speaker-audio.md) |
 | LUKS, Btrfs, Limine, Windows dual boot | ✅ Works upstream | Installation-specific; keep backups |
 | Vertical dual-screen layout | 🛠 Workaround required | Explicit Hyprland positions and scale |
 | Independent brightness in Omarchy UI | 🛠 Workaround required | Per-monitor backlight wrapper |

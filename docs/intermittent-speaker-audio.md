@@ -459,6 +459,132 @@ Next steps:
    headphone audio nor I2S clock to the CS35L41s, from power-on, surviving
    s2idle and a full SOF rebind.
 
+### External reports and interference review — 2026-12-09
+
+**Same symptom on related ASUS models (all ALC294/ALC245 + 2× CS35L41 SPI):**
+
+| Report | Model / SSID | Pattern | Outcome |
+|---|---|---|---|
+| [alsa-devel, Aug 2026](https://ratatoskr.run/alsa-devel/2026/08/17368731/t) | Zenbook 14 UX3405CA, `10431A63` | `PUP_DONE -110` on both amps at every power-up, also across suspend | **Fixed by BIOS UX3405CA.314 → .315** (2026-01-21); the reporter withdrew a proposed longer driver timeout |
+| [linux-on-zenbook-duo](https://github.com/JowiAoun/linux-on-zenbook-duo) | Zenbook Duo UX8406MA | Amps "sometimes" time out after a Windows session with Fast Startup | User workaround: disable Fast Startup (`powercfg /h off`), shut down instead of restart between systems |
+| [Linux Mint forum, Aug 2025](https://forums.linuxmint.com/viewtopic.php?t=451297&start=20) | Zenbook 14 UX3405MA, `1043:1a63` | Intermittent `PUP_DONE -110`, dual boot | Full shutdown from Windows instead of restart; Fast Startup off |
+| [openSUSE forum, Jun 2025](https://forums.opensuse.org/t/no-internal-sound-sound-over-hdmi-works-internal-and-external/185593) | Zenbook 14 UX3405MA | "Most of the time" fixed by a reboot, later permanent | Unresolved |
+| [kernel bug 218991](https://bugzilla.kernel.org/show_bug.cgi?id=218991) | Zenbook 14 UX3405MA | Linked to restarting from Windows | No fix identified |
+
+No maintainer diagnosis or merged kernel fix exists for any of them. No report
+mentions headphones or the amplifier PLL. `ai-cain/zenbook-duo-ux8406ca-linux`
+reproduces this repository's own notes and is not an independent report.
+
+**ASUS firmware:** the newest UX8406CA BIOS is **315** (2026-09-10, EZ Flash
+package only; notes list CVE fixes, nothing about audio). This machine runs
+**313**. The newest Windows drivers are Realtek Audio 6.0.9828.1
+(2025-05-26) and Cirrus SmartAMP 23.26.47.809 (2024-09-03).
+
+**Could this repository's workarounds interfere?** No evidence, and the timing
+rules it out within a boot: on the 2026-12-09 failing boot the codec was set
+up at 12:13:32.06 and the outcome is already visible at 12:13:32.66 (the
+0.398 s signature), while the first repository component started at
+12:13:36.56, after login. The workarounds touch only the detachable keyboard's
+HID interface, Hyprland monitor rules and backlight sysfs; none uses the HDA
+link, the SPI bus or the codec. The udev rule only sets hidraw permissions.
+
+**Could disabling Intel VMD interfere?** Unlikely. VMD remaps only NVMe root
+ports; the audio controller (`00:1f.3`) and the SPI amplifiers are not behind
+it. Timing cannot exclude it: VMD was turned off around 2026-08-21 and the
+silence was first noticed 2026-09-01, and Linux cannot boot with VMD on here,
+so a direct test is not available. The UX3405MA openSUSE report shows the
+same failure on a system with VMD present.
+
+**Windows never fails.** This matches the other reports: the Windows
+Realtek/Cirrus drivers initialize the codec themselves. Their correlation is
+the reverse direction (Windows Fast Startup or restart, then Linux fails).
+Whether the failing boots here followed a Windows session has not been
+recorded.
+
+Recommended next steps, in order:
+
+1. Record, for each failing boot, whether Windows ran just before and whether
+   Fast Startup is enabled; disable Fast Startup and shut down (not restart)
+   when switching systems.
+2. Consider updating the BIOS to 315 with EZ Flash, given the UX3405CA
+   precedent. Suspend BitLocker in Windows first; keep the LUKS passphrase at
+   hand. Afterwards, watch for recurrence.
+3. Report upstream only if the failure persists on BIOS 315 with Fast Startup
+   off.
+
+### Windows-restart reproduction on BIOS 315 — 2026-12-09
+
+The user updated the BIOS to **UX8406CA.315** (dated 2026-09-09). The first
+boot on 315 (`9cf7df37`, 13:34) had working audio and the clean timing
+signature (0.453 s). The user then restarted into Windows, played videos
+there with working audio, used **Restart** in Windows and returned to Linux:
+
+- Boot `af183448` (14:10): both amplifiers logged `PUP_DONE_MASK: -110` at
+  14:10:06, two seconds into the boot, and on every playback afterwards.
+- Codec-init timing: **0.398 s**, the failing value (now 10 of 10 failing
+  boots).
+- Capture during a test tone: `IRQ1_RAW_STATUS3` `0x20000011` on both
+  amplifiers, PLL unlocked, identical to the earlier failing boot. Raw data:
+  [`after-windows-restart-bios315.txt`](data/audio-failing-boot-2026-12-09/after-windows-restart-bios315.txt).
+- Windows Fast Startup state: not yet checked.
+
+**Conclusions:**
+
+- **BIOS 315 does not fix it** on this model, unlike the UX3405CA case.
+- **A warm restart from Windows into Linux reproduces it on demand**, matching
+  the UX8406MA and UX3405MA reports. Windows itself never fails because its
+  Realtek/Cirrus drivers initialize the codec fully. Linux under SOF does not
+  reset the codec (`Codec reset is not supported with ASoC`), so whatever
+  state the Windows driver leaves in the ALC294 survives a restart, where the
+  codec stays powered, and blocks its output.
+- This also explains the intermittency: failing boots are the ones that follow
+  a Windows session (or another bad boot) without a power cycle. Earlier
+  "random" failures were not tagged with the previous OS, so this cannot yet
+  be confirmed retroactively.
+
+Next tests to settle the trigger:
+
+1. ~~From this failing state, shut down completely, then boot Linux.~~
+   **Done 14:21: audio returned.** Boot `8c85d5fc` has no timeout and the
+   clean timing signature (0.449 s). A full power-off clears the state.
+2. **Done 14:38: Windows → Shut down → Linux works.** The user played video
+   in Windows, shut it down and booted Linux: audio worked, boot `9a269b5c`
+   has no timeout, timing 0.448 s, and the capture shows the PLL locked
+   (`IRQ1_RAW_STATUS3` `0x2000000f`). Raw data:
+   [`after-windows-shutdown-bios315.txt`](data/audio-failing-boot-2026-12-09/after-windows-shutdown-bios315.txt).
+3. Not needed. Windows reports Fast Startup unavailable because hibernation is
+   disabled (`HiberbootEnabled = 1` in the registry, but inactive), so
+   Windows "Shut down" is already a full power-off and Fast Startup played no
+   part in either test.
+
+**Result: the trigger is a warm restart from Windows into Linux.**
+
+| Path into Linux | Result |
+|---|---|
+| Windows → Restart → Linux | **Fails** (`-110`, PLL unlocked, headphones silent) |
+| Windows → Shut down → Linux | Works |
+| Failing Linux boot → Shut down → Linux | Works (recovers) |
+| Failing Linux boot → s2idle, or SOF unbind/rebind | Still fails |
+| Working Linux boot → Restart → Linux (15:39, boot `509abcb3`, 22 s gap) | Works, no timeout |
+
+**Workaround:** to switch from Windows to Linux, use **Shut down** in Windows
+and power on again, not Restart. If Linux starts silent, shut down fully
+(not restart) and power on.
+
+Still open:
+
+- One Linux → Restart → Linux cycle passed. Whether such a cycle can ever
+  fail on its own needs more repetitions; earlier failures were not tagged
+  with the previous OS.
+- Which codec state the Windows driver leaves behind. A diagnostic boot with
+  the legacy HDA driver (`snd_intel_dspcfg.dsp_driver=1`), which can reset
+  and reconfigure the codec, after a Windows restart would show whether a
+  full codec reset is enough. That driver loses the digital microphones, so
+  it is a one-boot experiment, not a workaround.
+- An upstream report (Realtek/SOF HDA maintainers): on `1043:1c43`, after a
+  Windows warm restart the ALC294 delivers no audio or I2S clock under SOF,
+  and SOF cannot reset the codec to recover.
+
 ## Reproduction data to capture
 
 When the speakers are silent, record whether the failure followed any of these

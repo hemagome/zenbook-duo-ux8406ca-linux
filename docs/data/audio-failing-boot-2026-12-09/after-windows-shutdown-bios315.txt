@@ -1,0 +1,120 @@
+### 2026-12-09T14:40:02-06:00 kernel 7.3.6-15-omarchy boot 9a269b5c-9090-4b1d-b661-026be2ef1a54
+### AC online: 1
+### PUP_DONE timeouts so far this boot: 0
+### default sink
+  * node.description = "Core Ultra 200H/200V Series Processors HD Audio Speaker"
+  * node.name = "alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Speaker__sink"
+### amplifiers (idle)
+spi1-CSC3551:00-cs35l41-hda.0 suspended
+spi1-CSC3551:00-cs35l41-hda.1 suspended
+### amplifiers (playing)
+spi1-CSC3551:00-cs35l41-hda.0 active
+spi1-CSC3551:00-cs35l41-hda.1 active
+### registers spi1-CSC3551:00-cs35l41-hda.0 (playing)
+0002014: 00000001
+0002018: 00003001
+000201c: 01000010
+0002908: 00000081
+0002c04: 00000430
+0002c0c: 00000003
+0004804: 00000021
+0004808: 20200200
+0010010: 00400001
+0010014: 00301f00
+0010018: 2000002f
+001001c: 80020003
+0010090: 41406001
+0010094: 0a000000
+0010098: 2000000f
+001009c: 02800002
+### registers spi1-CSC3551:00-cs35l41-hda.1 (playing)
+0002014: 00000001
+0002018: 00003001
+000201c: 01000010
+0002908: 00000081
+0002c04: 00000430
+0002c0c: 00000003
+0004804: 00000021
+0004808: 20200200
+0010010: 00400000
+0010014: 00301f00
+0010018: 2000002f
+001001c: 80020003
+0010090: 41406000
+0010094: 0a000000
+0010098: 2000000f
+001009c: 02800002
+### codec converters and pins (playing)
+Node 0x02 [Audio Output] wcaps 0x41d: Stereo Amp-Out
+  Control: name="Headphone Playback Volume", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
+  Amp-Out vals:  [0x38 0x38]
+  Converter: stream=1, channel=0
+  PCM:
+    rates [0x60]: 44100 48000
+    bits [0xe]: 16 20 24
+    formats [0x1]: PCM
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+Node 0x03 [Audio Output] wcaps 0x41d: Stereo Amp-Out
+  Control: name="Speaker Playback Volume", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x57, nsteps=0x57, stepsize=0x02, mute=0
+  Amp-Out vals:  [0x57 0x57]
+  Converter: stream=1, channel=0
+  PCM:
+    rates [0x60]: 44100 48000
+    bits [0xe]: 16 20 24
+    formats [0x1]: PCM
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+Node 0x04 [Vendor Defined Widget] wcaps 0xf00000: Mono
+Node 0x05 [Vendor Defined Widget] wcaps 0xf00000: Mono
+Node 0x06 [Audio Output] wcaps 0x411: Stereo
+--
+Node 0x17 [Pin Complex] wcaps 0x40058d: Stereo Amp-Out
+  Control: name="Speaker Playback Switch", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x00, nsteps=0x00, stepsize=0x00, mute=1
+  Amp-Out vals:  [0x00 0x00]
+  Pincap 0x0001001c: OUT HP EAPD Detect
+  EAPD 0x2: EAPD
+  Pin Default 0x90170110: [Fixed] Speaker at Int N/A
+    Conn = Analog, Color = Unknown
+    DefAssociation = 0x1, Sequence = 0x0
+    Misc = NO_PRESENCE
+  Pin-ctls: 0x40: OUT
+  Unsolicited: tag=00, enabled=0
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+--
+Node 0x21 [Pin Complex] wcaps 0x40058d: Stereo Amp-Out
+  Control: name="Headphone Playback Switch", index=0, device=0
+    ControlAmp: chs=3, dir=Out, idx=0, ofs=0
+  Amp-Out caps: ofs=0x00, nsteps=0x00, stepsize=0x00, mute=1
+  Amp-Out vals:  [0x80 0x80]
+  Pincap 0x0001001c: OUT HP EAPD Detect
+  EAPD 0x2: EAPD
+  Pin Default 0x04211020: [Jack] HP Out at Ext Right
+    Conn = 1/8, Color = Black
+    DefAssociation = 0x2, Sequence = 0x0
+  Pin-ctls: 0xc0: OUT HP
+  Unsolicited: tag=01, enabled=1
+  Power states:  D0 D1 D2 D3 EPSS
+  Power: setting=D0, actual=D0
+  Connection: 2
+### PCM status (playing)
+state: RUNNING
+owner_pid   : 1328
+trigger_time: 128.656463949
+tstamp      : 134.129763978
+delay       : 3884
+avail       : 29088
+avail_max   : 30368
+-----
+hw_ptr      : 262944
+appl_ptr    : 266624
+### PUP_DONE timeouts during capture: 0
+### Did the tone play audibly? Record the answer next to this capture.
+### saved to ~/.local/state/ux8406ca-linux/audio-captures/20261209-144002-after-windows-shutdown
