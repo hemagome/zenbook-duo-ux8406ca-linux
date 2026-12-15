@@ -37,6 +37,25 @@ command. Also verify that both real devices still exist under
 Do not use `asus_screenpad` merely because it exists. Validate values and
 physical effect before mapping any backlight.
 
+## Keyboard Fn actions do nothing until the keyboard is reconnected
+
+Symptom: after boot with the keyboard docked, Fn+F4 (and the other vendor
+actions) do nothing, and `ux8406ca-fn-mode apply` reports `cannot open the
+UX8406CA keyboard's vendor HID collection`. Detaching and re-docking fixes it.
+
+Check the control interface's udev tags and ACL:
+
+```bash
+udevadm info /dev/input/by-id/usb-Primax_Electronics_Ltd._ASUS_Zenbook_Duo_Keyboard-if04-hidraw | grep TAGS
+getfacl -p "$(readlink -f /dev/input/by-id/usb-Primax_Electronics_Ltd._ASUS_Zenbook_Duo_Keyboard-if04-hidraw)"
+```
+
+Cause: `TAGS` contained `uaccess` but `CURRENT_TAGS` did not, so logind gave
+the session no ACL. Observed on 2026-12-15: a boot-time `change` event was
+processed by a rule limited to `ACTION=="add"`, which dropped the tag from
+`CURRENT_TAGS`. The rule now matches every action except `remove`. Reinstall
+it with `./install.sh --fn-mode` to replace an older copy.
+
 ## Roll back
 
 ```bash

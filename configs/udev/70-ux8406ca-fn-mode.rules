@@ -2,8 +2,13 @@
 # only the UX8406CA keyboard's vendor-control HID interface. The explicit mode
 # and group also work when the keyboard is enumerated before the graphical
 # session starts; other ASUS and external keyboards do not match.
-ACTION=="add", SUBSYSTEM=="hidraw", ENV{ID_VENDOR_ID}=="0b05", ENV{ID_MODEL_ID}=="1bf2", ENV{ID_USB_INTERFACE_NUM}=="04", TAG+="uaccess", GROUP="input", MODE="0660"
+#
+# Match every event except remove, not only add: udev keeps a tag in
+# CURRENT_TAGS only while a rule re-adds it on each event, and logind grants
+# the session ACL only to devices whose CURRENT_TAGS include uaccess. A
+# boot-time change event otherwise drops the ACL until the keyboard reconnects.
+ACTION!="remove", SUBSYSTEM=="hidraw", ENV{ID_VENDOR_ID}=="0b05", ENV{ID_MODEL_ID}=="1bf2", ENV{ID_USB_INTERFACE_NUM}=="04", TAG+="uaccess", GROUP="input", MODE="0660"
 
 # BlueZ exposes the Bluetooth HID service through UHID. Match only the
 # UX8406CA keyboard's generic HID collection; its touchpad uses hid-multitouch.
-ACTION=="add", SUBSYSTEM=="hidraw", KERNELS=="0005:0B05:1BF3.*", DRIVERS=="hid-generic", TAG+="uaccess", GROUP="input", MODE="0660"
+ACTION!="remove", SUBSYSTEM=="hidraw", KERNELS=="0005:0B05:1BF3.*", DRIVERS=="hid-generic", TAG+="uaccess", GROUP="input", MODE="0660"
