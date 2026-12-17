@@ -42,6 +42,22 @@ ux8406ca-keyboard-backlight 3
 ux8406ca-keyboard-backlight status
 ```
 
+## F4 acts on release
+
+On Windows the backlight changes when F4 is released, not when it is pressed:
+each tap changes the level once, and holding the key changes nothing until it
+is let go. The listener matches this. It records the `5a c7` press and cycles
+the level when the `5a 00` release report arrives. Pressing another vendor key
+while F4 is held cancels that F4 change.
+
+Measured over USB on 2026-12-17: F4 sends exactly one `5a c7` press and one
+`5a 00` release, even when held for about 4 seconds, with no repeated
+press/release cycles. Quick taps arrived about 75 ms apart, so F4 uses no
+debounce window; the 2 second debounce used before dropped the second and
+third of three quick taps. With the change, every tap and every held press
+changed the level once, about 20 ms after release. Bluetooth has not been
+re-measured yet.
+
 The saved level lives at
 `${XDG_CONFIG_HOME:-$HOME/.config}/ux8406ca-linux/keyboard-backlight`. The
 device command is USB report `5a ba c5 c4 <level> ...`; over Bluetooth, hidapi

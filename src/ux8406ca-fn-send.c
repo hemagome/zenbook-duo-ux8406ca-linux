@@ -108,12 +108,22 @@ int main(int argc, char **argv) {
             if (length < 2 || input[0] != 0x5a)
                 continue;
             if (input[1] == 0x00) {
+                /* F4 acts on release, as on Windows: each tap cycles once and
+                 * a held key cycles once when it is let go. Measured over USB:
+                 * one 5a c7 press and one 5a 00 release, even when held. */
+                if (active_command == 0xc7) {
+                    puts("backlight");
+                    fflush(stdout);
+                }
                 active_command = 0x00;
                 continue;
             }
             if (input[1] == active_command)
                 continue;
+            /* Any other vendor key pressed while F4 is held cancels F4. */
             active_command = input[1];
+            if (active_command == 0xc7)
+                continue;
             if (active_command != 0x10 && active_command != 0x20) {
                 struct timespec now;
                 long long now_ms;
@@ -126,8 +136,6 @@ int main(int argc, char **argv) {
             }
             if (active_command == 0x4e)
                 puts("toggle");
-            else if (active_command == 0xc7)
-                puts("backlight");
             else if (active_command == 0x10)
                 puts("brightness-down");
             else if (active_command == 0x20)

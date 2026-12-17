@@ -68,7 +68,9 @@ layer. The microphone action controls PipeWire's default input and shows
 Omarchy OSD. Its LED state is restored after USB or Bluetooth reconnection.
 Toggle-style reports use a 2 second debounce window because the keyboard can
 emit multiple complete press/release cycles while a key is held. Display
-brightness retains normal hardware repetition.
+brightness retains normal hardware repetition. The F4 backlight report is the
+exception: it acts on release with no debounce, matching Windows (see
+[Detachable-keyboard backlight](keyboard-backlight.md#f4-acts-on-release)).
 
 These two actions are desktop integrations, unlike the portable HID protocol.
 A GNOME, KDE or generic Hyprland installation should replace the invoked
